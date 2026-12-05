@@ -469,3 +469,22 @@ html body #toast.toast.show {transform:translateX(-50%) translateY(0)!important;
 @media(min-width:900px) {
   html body #toast.toast {bottom:26px!important;}
 }
+
+/* V9.4.7 — escolha de lançamento, prévia e atalhos sem mudar a navegação */
+#formModal .modal-card:has(.ride-mode-chooser){width:min(100%,490px)!important;max-width:490px!important;height:auto!important;}
+.ride-mode-chooser{display:grid;gap:10px;min-width:0;}
+.ride-mode-chooser .page-intro{margin:0 0 4px!important;}
+.ride-mode-option{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;align-items:center;text-align:left;gap:12px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);color:var(--text);width:100%;font:inherit;cursor:pointer;}
+.ride-mode-option strong,.ride-mode-option small{display:block;overflow-wrap:anywhere;}
+.ride-mode-option strong{font-size:15px;margin-bottom:4px;color:var(--text-strong);}
+.ride-mode-option small{font-size:12px;color:var(--muted);line-height:1.4;}
+.ride-mode-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:rgba(232,80,2,.13);color:#E85002;}
+.ride-mode-icon .svg-icon{width:24px;height:24px;}
+.ride-mode-option:focus-visible,.ride-mode-other:focus-visible,.dashboard-extra-actions button:focus-visible{outline:2px solid #E85002;outline-offset:2px;}
+.ride-mode-other{display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;color:var(--muted);font:inherit;text-align:left;padding:10px 4px;cursor:pointer;}
+.group-entry-preview{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:13px;}
+.group-entry-preview strong{font-size:17px;color:var(--text-strong);}
+.dashboard-extra-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}
+.dashboard-extra-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;cursor:pointer;}
+.dashboard-extra-actions .svg-icon{width:18px;height:18px;color:#E85002;}
+@media(max-width:420px){.ride-mode-option{grid-template-columns:36px minmax(0,1fr) 16px;gap:9px;padding:11px;}.ride-mode-icon{width:36px;height:36px;}}

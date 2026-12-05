@@ -1,4 +1,4 @@
-import { state, imageToBase64, openConfirmModal, showToast, renderEmpty, formatDuration, formatDate, formatCurrencyFull, icon, safeImageSource, toISODate, getWeekNumber, getISOWeekStart, calculateDashboard, groupSum, safeDivide, availableRideOrigins, defaultOrigins, defaultExpenseCategories, canonicalRideOriginName, openModal, closeModal } from './utils.js';
+import { state, imageToBase64, openConfirmModal, showToast, renderEmpty, formatDuration, formatDate, formatCurrencyFull, icon, safeImageSource, toISODate, getWeekNumber, getISOWeekStart, calculateDashboard, rideCount, groupSum, safeDivide, availableRideOrigins, defaultOrigins, defaultExpenseCategories, canonicalRideOriginName, openModal, closeModal } from './utils.js';
 import { saveDocument, updateDocument, deleteDocument, saveUserSettings, restoreSuggestedExpenseCategories } from './data.js';
 import { logoutUser, changePassword } from './auth.js';
 import { saveProfile, prepareAvatar, avatarMarkup, escapeHtml } from './profile.js';
@@ -371,7 +371,7 @@ function transactionReportRows(items = [], type = 'entries') {
           <td>${formatDate(item.date)}</td>
           <td>${escapeReport(item.origin || '-')}</td>
           <td>${formatCurrencyFull(item.value)}</td>
-          <td>${Number(item.trips || 0)}</td>
+          <td>${rideCount(item)}</td>
           <td>${Number(item.km || 0).toLocaleString('pt-BR')}</td>
           <td>${formatDuration(Number(item.minutes || 0) * 60)}</td>
         </tr>`
@@ -513,12 +513,12 @@ function professionalReportHtml(period, data) {
   <section class="section">
     <h3>Produtividade</h3>
     <div class="kpis">
-      <div class="kpi"><span>Viagens</span><strong>${Number(data.trips || 0)}</strong></div>
+      <div class="kpi"><span>Corridas</span><strong>${Number(data.trips || 0)}</strong></div>
       <div class="kpi"><span>Km rodados</span><strong>${Number(data.km || 0).toLocaleString('pt-BR')}</strong></div>
       <div class="kpi"><span>Horas</span><strong>${formatDuration(Number(data.minutes || 0) * 60)}</strong></div>
       <div class="kpi"><span>Faturamento / hora</span><strong>${formatCurrencyFull(revenuePerHour)}</strong></div>
       <div class="kpi"><span>Saldo / hora</span><strong>${formatCurrencyFull(balancePerHour)}</strong></div>
-      <div class="kpi"><span>Faturamento / viagem</span><strong>${formatCurrencyFull(revenuePerTrip)}</strong></div>
+      <div class="kpi"><span>Faturamento / corrida</span><strong>${formatCurrencyFull(revenuePerTrip)}</strong></div>
     </div>
   </section>
 
@@ -544,7 +544,7 @@ function professionalReportHtml(period, data) {
   <section class="section">
     <h3>Entradas registradas</h3>
     <table>
-      <thead><tr><th>Data</th><th>Origem</th><th>Valor</th><th>Viagens</th><th>Km</th><th>Horas</th></tr></thead>
+      <thead><tr><th>Data</th><th>Origem</th><th>Valor</th><th>Corridas</th><th>Km</th><th>Horas</th></tr></thead>
       <tbody>${transactionReportRows(data.entries, 'entries')}</tbody>
     </table>
   </section>

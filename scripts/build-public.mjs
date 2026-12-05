@@ -14,7 +14,7 @@ await mkdir(out, { recursive: true });
 for (const file of files) await copyFile(join(root, file), join(out, file));
 // Versão consistente em todos os imports locais (evita JS antigo em cache no iPhone).
 // Inclui os imports circulares; cada módulo terá um único URL por release.
-const assetVersion = '9.4.6';
+const assetVersion = '9.4.7';
 for (const file of files.filter(name => name.endsWith('.js'))) {
   const dest = join(out, file);
   const js = await readFile(dest, 'utf8');

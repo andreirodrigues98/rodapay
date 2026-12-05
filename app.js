@@ -1,7 +1,7 @@
 import { watchAuthState, loginUser, logoutUser, requestPasswordReset } from './auth.js';
 import { state, showToast, icon, syncSelectedFromDate, getISOWeekStart, getMonthFromWeek, closeModal } from './utils.js';
 import { renderDashboard } from './dashboard.js';
-import { renderTransactions, openTransactionForm, openRideForm } from './transactions.js';
+import { renderTransactions, openTransactionForm, openRideChooser } from './transactions.js';
 import { renderSettings, openSettingsPanel } from './settings.js';
 import { avatarMarkup } from './profile.js';
 import { initDriving, refreshDrivingDisplay, openManualHoursForm, renderDrivingScreen } from './driving.js';
@@ -221,7 +221,9 @@ function setDashboardPeriod(period) {
 }
 
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-new-ride]')) { event.preventDefault(); if (state.user) openRideForm(); return; }
+  if (event.target.closest('[data-new-ride]')) { event.preventDefault(); if (state.user) openRideChooser(); return; }
+  if (event.target.closest('[data-dashboard-expense]')) { if (state.user) openTransactionForm('expenses'); return; }
+  if (event.target.closest('[data-dashboard-goals]')) { if (state.user) { showView('settingsView'); openSettingsPanel('goals'); } return; }
   const tab = event.target.closest('.period-tab');
   if (tab) setDashboardPeriod(tab.dataset.period);
 });

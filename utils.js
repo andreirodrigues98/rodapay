@@ -175,6 +175,35 @@ export function buildRidePayload(input) {
     km:Math.round(km*100)/100, minutes:0, note };
 }
 
+// Entradas agrupadas usam os campos já existentes, sem criar corridas fictícias.
+// Entradas antigas com quantidade positiva também participam da contagem.
+export function rideCount(entry) {
+  if (entry?.entryType === 'ride') return 1;
+  const count = Number(entry?.trips || 0);
+  return Number.isSafeInteger(count) && count > 0 ? count : 0;
+}
+export function sumRideCounts(entries = []) {
+  return entries.reduce((sum, entry) => sum + rideCount(entry), 0);
+}
+export function buildGroupedEntryPayload(input, { requireTrips = true } = {}) {
+  const date = String(input.date || '').trim();
+  const parsed = parseLocalDate(date);
+  const origin = String(input.origin || '').trim();
+  const value = toCents(input.value);
+  const trips = Number(input.trips || 0);
+  const km = Number(String(input.km || '0').replace(',', '.'));
+  const minutes = Number(input.minutes ?? 0);
+  const note = String(input.note || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsed.getTime()) || toISODate(parsed) !== date) throw new Error('Confira a data.');
+  if (!origin || origin.length > 120) throw new Error('Selecione a origem.');
+  if (value <= 0) throw new Error('Informe um valor maior que zero.');
+  if (!Number.isSafeInteger(trips) || trips < (requireTrips ? 1 : 0) || trips > 100000) throw new Error('Informe uma quantidade válida de corridas (número inteiro).');
+  if (!Number.isFinite(km) || km < 0 || km > 100000) throw new Error('Distância inválida.');
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1439) throw new Error('Horas trabalhadas inválidas.');
+  if (note.length > 5000) throw new Error('Observação muito longa.');
+  return { date, weekday:getWeekday(date), origin, value:fromCents(value), trips, km:Math.round(km*100)/100, minutes, note };
+}
+
 // A mesma jornada não pode ser contabilizada duas vezes. Em dias com sessões
 // registradas, a coleção drivingSessions é a fonte de horas; entradas antigas
 // com minutos continuam sendo lidas quando ainda não existe sessão nesse dia.
@@ -214,7 +243,7 @@ export function splitWorkIntervalsByDay(intervals = []) {
   }));
 }
 
-export function calculateDashboard(period){ const entries=filterByPeriod(state.entries,period); const expenses=filterByPeriod(state.expenses,period); const revenue=sumMoney(entries); const costs=sumMoney(expenses); const balance=fromCents(toCents(revenue)-toCents(costs)); const trips=entries.reduce((s,e)=>s+Number(e.trips||0),0); const km=entries.reduce((s,e)=>s+Number(e.km||0),0); const minutes=totalWorkMinutes(entries, filterByPeriod(state.drivingSessions.map(item => ({...item, date:item.startDate})),period)); const hours=minutes/60; const goal=getGoalValue(period); const perf=goal?Math.round((balance/goal)*100):0; return {entries,expenses,revenue,costs,balance,trips,km,minutes,hours,goal,perf}; }
+export function calculateDashboard(period){ const entries=filterByPeriod(state.entries,period); const expenses=filterByPeriod(state.expenses,period); const revenue=sumMoney(entries); const costs=sumMoney(expenses); const balance=fromCents(toCents(revenue)-toCents(costs)); const trips=sumRideCounts(entries); const km=entries.reduce((s,e)=>s+Number(e.km||0),0); const minutes=totalWorkMinutes(entries, filterByPeriod(state.drivingSessions.map(item => ({...item, date:item.startDate})),period)); const hours=minutes/60; const goal=getGoalValue(period); const perf=goal?Math.round((balance/goal)*100):0; return {entries,expenses,revenue,costs,balance,trips,km,minutes,hours,goal,perf}; }
 export function getGoalValue(period){ const year=state.selectedYear; if(period==='daily'){ const monthly=state.goals.find(g=>Number(g.year)===year&&Number(g.month)===state.selectedMonth); if(!monthly) return 0; return safeDivide(safeDivide(Number(monthly.revenueGoal||0),weeksRealInMonth(year,state.selectedMonth)),Number(monthly.workDays||6)); } if(period==='weekly'){ const monthly=state.goals.find(g=>Number(g.year)===year&&Number(g.month)===state.selectedMonth); return monthly?safeDivide(Number(monthly.revenueGoal||0),weeksRealInMonth(year,Number(monthly.month))):0; } if(period==='monthly'){ const monthly=state.goals.find(g=>Number(g.year)===year&&Number(g.month)===state.selectedMonth); return Number(monthly?.revenueGoal||0); } return state.goals.filter(g=>Number(g.year)===year).reduce((s,g)=>s+Number(g.revenueGoal||0),0); }
 export function daysRemainingInPeriod(period){ const today=new Date(); const {end}=getPeriodRange(period); return Math.max(0,Math.ceil((end-today)/86400000)); }
 export function normalizeDoc(doc){ return {id:doc.id,...doc.data()}; }

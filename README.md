@@ -1,3 +1,23 @@
+## V9.4.7 — corridas individuais e em conjunto (05/12/2026)
+
+- O botão de corridas abre a escolha entre corrida individual, corridas em conjunto e outra entrada sem corridas (preserva a opção de receita convencional).
+- No agrupado, informe o valor total incluindo gorjetas, a quantidade de corridas, a data e a origem; km, horas e observação são opcionais. Faça um lançamento por origem e dia. Não repita valores/km já lançados individualmente.
+- Painel e histórico somam a quantidade de corridas, não a quantidade de documentos. Ex.: 20 + 1 = 21. Edição e exclusão atualizam os indicadores. Os registros agrupados continuam sendo um documento em `entries`, usando `trips`, sem migração ou alteração de regras.
+- No painel, atalhos para Despesa e Metas. Jornada continua sendo a fonte de horas para dias com jornada registrada; as horas nas entradas não são somadas novamente nesses dias.
+- Entradas antigas com quantidade zero ou não informada continuam com zero corridas. Para corrigir um lançamento antigo, abra Histórico e edite a quantidade real. O relatório mantém a definição anterior de faturamento (todas as receitas do período).
+- IDs reais dos documentos são usados no estado local após salvar, evitando duplicação visual e erros de edição/exclusão. O lançamento agrupado reutiliza o ID em tentativas de salvar no mesmo formulário.
+
+### Testes e publicação
+
+1. Execute `npm ci`, `npm run check` e `npm test` na pasta do projeto.
+2. Para homologação local, use `INICIAR-TUDO.cmd` (Windows), com Node.js, Java e Python instalados. O localhost aponta para emuladores, não para produção.
+3. Cadastre 20 corridas em conjunto (R$ 300,00, 110 km, 8h) e uma corrida individual (R$ 15,00, 5 km) na mesma data. Registre R$ 80,00 de despesa. Confira 21 corridas, R$ 315,00 de faturamento, R$ 235,00 de resultado, 115 km e média de R$ 15,00 por corrida. Teste filtros, edição/exclusão, reabertura da página, histórico, metas e jornada.
+4. Após homologar, publique apenas o aplicativo dos motoristas: `npm run deploy:app`. Não é necessário publicar Admin nem alterar regras do Firestore para esta atualização. A pasta `dist-public` é reconstruída antes da publicação.
+
+A publicação e a homologação com Firebase real não foram realizadas nesta entrega.
+
+---
+
 ## V9.4.6 — calendário, cores e avisos (15/11/2026)
 
 - Campos nativos de data, mês e hora apresentam valores curtos e se adaptam aos iPhones, sem substituir o seletor nativo do aparelho.

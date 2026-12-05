@@ -1,4 +1,4 @@
-import { state, formatCurrencyFull, formatDate, getWeekday, parseCurrency, parseTime, formatTime, currencyMask, timeMask, showToast, buildRidePayload, openConfirmModal, imageToBase64, escapeHtml, safeImageSource, renderEmpty, icon, todayISO, syncSelectedFromDate, availableRideOrigins, defaultOrigins, openModal, closeModal } from './utils.js';
+import { state, formatCurrencyFull, formatDate, getWeekday, parseCurrency, parseTime, formatTime, currencyMask, timeMask, showToast, buildRidePayload, buildGroupedEntryPayload, rideCount, sumRideCounts, openConfirmModal, imageToBase64, escapeHtml, safeImageSource, renderEmpty, icon, todayISO, syncSelectedFromDate, availableRideOrigins, defaultOrigins, openModal, closeModal } from './utils.js';
 import { saveDocument, saveRideDocument, newRideDraftId, updateDocument, deleteDocument } from './data.js';
 import { renderAll } from './app.js';
 
@@ -59,8 +59,9 @@ function historyRow(item,type) {
   const entry=type==='entries';
   const ride=entry && item.entryType==='ride';
   const title=entry ? (ride ? item.origin || 'Corrida' : item.origin || 'Entrada') : item.description || item.category || 'Despesa';
-  const detail=ride ? `Corrida • ${escapeHtml(item.rideTime || 'Horário não informado')}`
-    : entry ? 'Entrada convencional' : escapeHtml(item.category || 'Despesa');
+  const count=entry ? rideCount(item) : 0;
+  const detail=ride ? `Corrida individual • ${escapeHtml(item.rideTime || 'Horário não informado')}`
+    : entry ? (count ? `${count} ${count===1?'corrida em conjunto':'corridas em conjunto'}` : 'Outra entrada') : escapeHtml(item.category || 'Despesa');
   return `<button type="button" class="history-row" data-history-item="${escapeHtml(item.id)}" data-history-type="${type}" aria-label="Detalhes de ${escapeHtml(title)}">
     <span class="history-row-icon ${entry?'income':'expense'}">${entry?sourceLogo(item):icon('file')}</span>
     <span class="history-row-copy"><strong>${escapeHtml(title)}</strong><small>${detail}</small></span>
@@ -80,7 +81,7 @@ function historyGroups(items,type) {
   const rendered=daily.map(([date,entries])=>{
     const open=historyOpenDays[type].has(date);
     const total=entries.reduce((sum,item)=>sum+Math.round(Number(item.value||0)*100),0)/100;
-    const rides=entries.filter(item=>item.entryType==='ride').length;
+    const rides=sumRideCounts(entries);
     const countText=type==='entries' && rides ? `${rides} ${rides===1?'corrida':'corridas'}` : `${entries.length} ${entries.length===1?'registro':'registros'}`;
     const shown=historyItemsShown.get(type+date) || 30;
     return `<section class="history-day ${open?'is-open':''}">
@@ -104,7 +105,7 @@ export function renderTransactions() {
     <div class="history-filter-top"><span class="history-filter-label">Consultar por período</span><div class="history-filter-pills" aria-label="Período das movimentações">
       ${[['all','Todos'],['day','Dia'],['month','Mês'],['year','Ano'],['range','Intervalo']].map(([key,label])=>`<button type="button" class="history-filter-pill ${historyView.period===key?'active':''}" data-history-period="${key}" aria-pressed="${historyView.period===key}">${label}</button>`).join('')}
     </div></div>${historyFilterControl()}
-    <div class="history-results-head"><div><small>${items.length} ${items.length===1?'movimentação':'movimentações'}</small><strong>${type==='entries'?'Ganhos':'Despesas'} no período</strong></div><strong class="history-total">${formatCurrencyFull(totalCents/100)}</strong></div>
+    <div class="history-results-head"><div><small>${items.length} ${items.length===1?'movimentação':'movimentações'}${type==='entries' ? ` · ${sumRideCounts(items)} ${sumRideCounts(items)===1?'corrida':'corridas'}` : ''}</small><strong>${type==='entries'?'Ganhos':'Despesas'} no período</strong></div><strong class="history-total">${formatCurrencyFull(totalCents/100)}</strong></div>
     ${historyGroups(items,type)}
   </div>`;
 }
@@ -133,7 +134,8 @@ function createEntryRows(item) {
     { label: 'Origem', value: item.origin || '-' },
     { label: 'Valor entrada', value: formatCurrencyFull(item.value) },
     ...(item.entryType === 'ride' ? [{label:'Horário da corrida', value:item.rideTime || '-'}, {label:'Gorjeta', value:formatCurrencyFull(item.tip || 0)}] : []),
-    { label: 'Qtd viagens', value: String(item.trips || 0) },
+    { label: 'Quantidade de corridas', value: String(rideCount(item)) },
+    ...(rideCount(item) && item.entryType !== 'ride' ? [{label:'Faturamento médio por corrida', value:formatCurrencyFull(Number(item.value || 0)/rideCount(item))}] : []),
     { label: 'Km rodados', value: String(item.km || 0) },
     { label: 'Horas trabalhadas', value: formatTime(item.minutes || 0) },
     { label: 'Observação', value: item.note || 'Sem observações' }
@@ -160,7 +162,7 @@ function detailsModal(type, item) {
   const modal=document.getElementById('formModal');
   const content=document.getElementById('formModalContent');
   const isEntry=type==='entries';
-  const title=isEntry?(item.entryType==='ride'?'Corrida registrada':'Entrada registrada'):'Despesa registrada';
+  const title=isEntry?(item.entryType==='ride'?'Corrida registrada':rideCount(item)?'Corridas em conjunto':'Entrada registrada'):'Despesa registrada';
   const sub=isEntry?(item.origin||'Entrada'):(item.description||item.category||'Despesa');
   const rows=isEntry?createEntryRows(item):createExpenseRows(item);
   content.innerHTML=`<div class="movement-detail" role="document">
@@ -171,6 +173,27 @@ function detailsModal(type, item) {
     <div class="movement-detail-grid">${rows.map(row=>`<div class="movement-detail-field"><span>${escapeHtml(row.label)}</span><strong>${row.safeHtml??escapeHtml(row.value ?? '—')}</strong></div>`).join('')}</div>
     <div class="movement-detail-actions"><button class="btn primary" type="button" data-detail-edit="${escapeHtml(item.id)}" data-detail-type="${type}">${icon('edit')} Editar lançamento</button><button class="btn ghost detail-delete" type="button" data-detail-delete="${escapeHtml(item.id)}" data-detail-type="${type}">${icon('trash')} Excluir</button></div>
   </div>`;
+  openModal(modal);
+}
+
+// Os dois tipos de corrida convivem no mesmo histórico e no mesmo painel.
+export function openRideChooser() {
+  const modal = document.getElementById('formModal');
+  const content = document.getElementById('formModalContent');
+  if (!modal || !content) return;
+  content.innerHTML = `<section class="ride-mode-chooser">
+    <span class="screen-eyebrow">REGISTRAR GANHOS</span>
+    <h2>Como deseja lançar?</h2>
+    <p class="page-intro">Escolha a forma mais prática para sua rotina.</p>
+    <button class="ride-mode-option" type="button" data-ride-mode="individual"><span class="ride-mode-icon">${icon('car')}</span><span><strong>Corrida individual</strong><small>Registre uma corrida por vez.</small></span>${icon('chevron')}</button>
+    <button class="ride-mode-option" type="button" data-ride-mode="group"><span class="ride-mode-icon">${icon('grid')}</span><span><strong>Corridas em conjunto</strong><small>Informe o total recebido, quantidade de corridas, km e horas.</small></span>${icon('chevron')}</button>
+    <button class="ride-mode-other" type="button" data-ride-mode="other">Outra entrada (sem corridas) ${icon('chevron')}</button>
+  </section>`;
+  content.querySelectorAll('[data-ride-mode]').forEach(button => button.addEventListener('click', () => {
+    const mode = button.dataset.rideMode;
+    if (mode === 'individual') openRideForm();
+    else openTransactionForm('entries', null, mode);
+  }));
   openModal(modal);
 }
 
@@ -255,10 +278,13 @@ export function openRideForm(item = null) {
   });
 }
 
-export function openTransactionForm(type = state.transactionTab, item = null) {
+export function openTransactionForm(type = state.transactionTab, item = null, mode = null) {
+  if (type === 'entries' && !item && !mode) return openRideChooser();
+  const grouped = type === 'entries' && (mode === 'group' || (item && rideCount(item) > 0));
+  const draftId = type === 'entries' && !item ? newRideDraftId() : null;
   const modal = document.getElementById('formModal');
   const content = document.getElementById('formModalContent');
-  content.innerHTML = type === 'entries' ? entryForm(item) : expenseForm(item);
+  content.innerHTML = type === 'entries' ? entryForm(item, grouped) : expenseForm(item);
   openModal(modal);
 
   content.querySelectorAll('[data-currency]').forEach(input => input.addEventListener('input', () => currencyMask(input)));
@@ -281,6 +307,17 @@ export function openTransactionForm(type = state.transactionTab, item = null) {
     refreshHoursNotice();
   });
   refreshHoursNotice();
+  const entryPreview = content.querySelector('[data-group-preview]');
+  if (entryPreview) {
+    const refresh = () => {
+      const form = content.querySelector('form');
+      const count = Number(form.elements.trips.value);
+      const total = parseCurrency(form.elements.value.value);
+      entryPreview.textContent = Number.isSafeInteger(count) && count > 0 && total > 0 ? formatCurrencyFull(total / count) : '—';
+    };
+    content.querySelector('form').addEventListener('input', refresh);
+    refresh();
+  }
 
   const receiptPreview = content.querySelector('.receipt-upload .image-preview');
   const receiptStatus = content.querySelector('[data-receipt-status]');
@@ -357,7 +394,7 @@ export function openTransactionForm(type = state.transactionTab, item = null) {
     if (button?.disabled) return;
     if (button) button.disabled = true;
     try {
-      const ok = type === 'entries' ? await submitEntry(ev.target, item) : await submitExpense(ev.target, item);
+      const ok = type === 'entries' ? await submitEntry(ev.target, item, grouped, draftId) : await submitExpense(ev.target, item);
       if (ok === false) return;
       closeModal(modal);
       renderAll();
@@ -409,8 +446,12 @@ function updateHoursNotice(content, item = null) {
   const notice = content.querySelector('[data-hours-notice]');
   const date = content.querySelector('[name="date"]')?.value;
   if (!notice) return;
+  const hasSession = state.drivingSessions.some(session => session.startDate === date);
   const hasHoursInSameDay = getEntriesWithHoursOnDate(date, item?.id).length > 0;
-  notice.classList.toggle('hidden', !hasHoursInSameDay);
+  notice.classList.toggle('hidden', !hasHoursInSameDay && !hasSession);
+  notice.querySelector('span').textContent = hasSession
+    ? 'Já existe uma jornada registrada neste dia. O painel usa as horas da jornada, sem somar as horas deste lançamento. Para ajustar o tempo, use a tela Jornada.'
+    : 'Já existem horas lançadas para este dia. Informe apenas horas de outro período de trabalho. Se for o mesmo período, deixe em branco para não duplicar.';
 }
 
 function confirmHighHoursWarning(totalMinutesForDay) {
@@ -429,31 +470,37 @@ function confirmHighHoursWarning(totalMinutesForDay) {
 }
 
 
-function entryForm(item) {
+function entryForm(item, grouped) {
   const date = item?.date || todayISO();
+  const origins = grouped ? availableRideOrigins(state.origins) : [...state.origins];
+  if (item?.origin && !origins.some(o => o.name === item.origin)) origins.push({name:item.origin});
+  if (!origins.length) origins.push(...availableRideOrigins(state.origins));
+  const selected = item?.origin || localStorage.getItem(`rodapay.lastOrigin.${state.user?.uid || 'local'}`) || origins[0]?.name;
+
   return `
     <div class="transaction-form-page">
       <button type="button" class="back-btn form-back" data-close-form>${icon('back')} <span>Voltar</span></button>
-      <h2>${item ? 'Editar entrada' : 'Nova entrada'}</h2>
-      <p class="page-intro">Ganhos agrupados de um período ou outras entradas.</p>
+      <h2>${grouped ? (item ? 'Editar corridas em conjunto' : 'Corridas em conjunto') : (item ? 'Editar entrada' : 'Outra entrada')}</h2>
+      <p class="page-intro">${grouped ? 'Registre os ganhos de várias corridas realizadas no mesmo dia.' : 'Registre um ganho que não corresponde a corridas.'}</p>
       <form class="transaction-form">
-        ${!item ? '<p class="standard-entry-warning">Para não contar ganhos duas vezes, não registre como entrada o faturamento de corridas que você já lançou individualmente.</p>' : ''}
+        ${grouped ? '<p class="standard-entry-warning">Informe apenas as corridas, valores e quilômetros ainda não registrados. Se usar mais de um aplicativo, faça um lançamento por origem.</p>' : ''}
         <div class="form-pair"><label>Data do lançamento<input type="date" name="date" value="${date}" required></label><label>Dia da semana<input name="weekday" value="${escapeHtml(item?.weekday || getWeekday(date))}" readonly></label></div>
-        <label>Origem<select name="origin" required>${state.origins.map(o => `<option ${item?.origin === o.name ? 'selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}</select></label>
-        <label>Valor entrada<input data-currency name="value" inputmode="numeric" value="${item ? formatCurrencyFull(item.value) : ''}" placeholder="Digite 25000 para R$ 250,00" required></label>
-        <label>Quantidade de viagens<input name="trips" type="text" inputmode="numeric" pattern="[0-9]*" data-only-digits value="${escapeHtml(item?.trips || '')}" placeholder="Ex.: 10"></label>
+        <label>Origem<select name="origin" required>${origins.map(o => `<option ${selected === o.name ? 'selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}</select></label>
+        <label>${grouped ? 'Faturamento total (incluindo gorjetas)' : 'Valor da entrada'}<input data-currency name="value" inputmode="numeric" value="${item ? formatCurrencyFull(item.value) : ''}" placeholder="Digite 25000 para R$ 250,00" required></label>
+        ${grouped || item ? `<label>Quantidade de corridas<input name="trips" type="number" inputmode="numeric" min="${grouped?1:0}" max="100000" step="1" value="${escapeHtml(item?.trips ?? '')}" placeholder="Ex.: 20" ${grouped?'required':''}></label>` : '<input type="hidden" name="trips" value="0">'}
+        ${grouped ? '<div class="group-entry-preview" aria-live="polite"><span>Faturamento médio por corrida</span><strong data-group-preview>—</strong></div>' : ''}
 
         <div class="transaction-two-cols">
-          <label>Km rodados<input name="km" type="text" inputmode="decimal" data-decimal-number value="${escapeHtml(item?.km || '')}" placeholder="110"></label>
-          <label>Horas trabalhadas<input data-time name="hours" inputmode="numeric" placeholder="0819 vira 08:19" value="${item ? formatTime(item.minutes) : ''}"></label>
+          <label>Km rodados (opcional)<input name="km" type="text" inputmode="decimal" data-decimal-number value="${escapeHtml(item?.km || '')}" placeholder="110"></label>
+          <label>Horas trabalhadas (opcional)<input data-time name="hours" inputmode="numeric" placeholder="0819 vira 08:19" value="${item ? formatTime(item.minutes) : ''}"></label>
           <div class="hours-warning-card hidden" data-hours-notice>
             <strong>Aviso sobre horas trabalhadas</strong>
             <span>Já existem horas lançadas para este dia. Preencha este campo apenas se essas horas forem de outro período de trabalho. Se for o mesmo período, deixe 00:00 para não duplicar.</span>
           </div>
         </div>
 
-        <label>Observação<textarea name="note" placeholder="Opcional. Ex.: Teve greve, chuva forte, corrida particular...">${escapeHtml(item?.note || '')}</textarea></label>
-        <button class="btn primary" type="submit">Salvar</button>
+        <label>Observação<textarea name="note" maxlength="5000" placeholder="Opcional. Ex.: Teve greve, chuva forte, corrida particular...">${escapeHtml(item?.note || '')}</textarea></label>
+        <button class="btn primary" type="submit">${item ? 'Salvar alterações' : grouped ? 'Salvar corridas' : 'Salvar entrada'}</button>
       </form>
     </div>
   `;
@@ -494,7 +541,7 @@ function expenseForm(item) {
   `;
 }
 
-async function submitEntry(form, item) {
+async function submitEntry(form, item, grouped, draftId) {
   if (!form.date.value) {
     showToast('Confira o dia, mês e ano antes de salvar.');
     return false;
@@ -513,25 +560,19 @@ async function submitEntry(form, item) {
     if (!confirmed) return false;
   }
 
-  if (parseCurrency(form.value.value) <= 0) { showToast('Informe um valor maior que zero.'); return false; }
-  const payload = {
-    date: form.date.value,
-    weekday: form.weekday.value,
-    origin: form.origin.value,
-    value: parseCurrency(form.value.value),
-    trips: Number(String(form.trips.value || '0').replace(/\D/g, '') || 0),
-    km: Number(String(form.km.value || '0').replace(',', '.') || 0),
-    minutes,
-    note: form.note.value.trim()
-  };
+  let payload;
+  try {
+    payload = buildGroupedEntryPayload({date:form.date.value, origin:form.origin.value,
+      value:parseCurrency(form.value.value), trips:form.trips.value, km:form.km.value,
+      minutes, note:form.note.value}, {requireTrips:grouped});
+  } catch(error) { showToast(error.message); return false; }
+  const recordId = item?.id || draftId;
   if (item) await updateDocument('entries', item.id, payload);
-  else await saveDocument('entries', payload);
-  const nextEntry = { ...(item || {}), ...payload, id: item?.id || `local_${Date.now()}` };
-  state.entries = item
-    ? state.entries.map(entry => entry.id === item.id ? nextEntry : entry)
-    : [nextEntry, ...state.entries];
+  else await saveRideDocument(recordId, payload);
+  const nextEntry = { ...(item || {}), ...payload, id:recordId };
+  state.entries = [nextEntry, ...state.entries.filter(entry => entry.id !== recordId)];
   syncSelectedFromDate(payload.date);
-  showToast(item ? 'Entrada atualizada.' : 'Pronto, entrada salva.');
+  showToast(payload.trips ? (item ? 'Corridas atualizadas.' : `${payload.trips} ${payload.trips===1?'corrida registrada':'corridas registradas'}.`) : (item ? 'Entrada atualizada.' : 'Entrada salva.'));
 }
 
 async function submitExpense(form, item) {
@@ -552,12 +593,9 @@ async function submitExpense(form, item) {
     maintenanceItem: form.maintenanceItem.value.trim(),
     receipt: form.receiptBase64.value
   };
-  if (item) await updateDocument('expenses', item.id, payload);
-  else await saveDocument('expenses', payload);
-  const nextExpense = { ...(item || {}), ...payload, id: item?.id || `local_${Date.now()}` };
-  state.expenses = item
-    ? state.expenses.map(expense => expense.id === item.id ? nextExpense : expense)
-    : [nextExpense, ...state.expenses];
+  const recordId = item ? await updateDocument('expenses', item.id, payload) : (await saveDocument('expenses', payload)).id;
+  const nextExpense = { ...(item || {}), ...payload, id:recordId };
+  state.expenses = [nextExpense, ...state.expenses.filter(expense => expense.id !== recordId)];
   syncSelectedFromDate(payload.date);
   showToast(item ? 'Despesa atualizada.' : 'Pronto, despesa salva.');
 }

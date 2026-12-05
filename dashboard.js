@@ -56,7 +56,8 @@ function dashboardWelcome(data) {
   return `<section class="premium-welcome" aria-label="Resumo e ações rápidas">
     <div class="welcome-top"><div><span class="screen-eyebrow">BEM-VINDO AO RODAPAY</span><h2>Olá, ${escapeHtml(name)}<span class="orange-dot">.</span></h2><p>Seus resultados estão aqui. Continue avançando.</p></div></div>
     <div class="premium-balance"><div class="premium-balance-copy"><span>Resultado do período</span><strong>${formatCurrencyFull(data.balance)}</strong><small>Receitas ${formatCurrencyFull(data.revenue)} · Saídas ${formatCurrencyFull(data.costs)}</small></div><div class="premium-balance-decor" aria-hidden="true"></div></div>
-    <div class="quick-actions"><button type="button" class="quick-action-main" data-new-ride>${icon('plus')}<span>Nova corrida</span></button><span class="quick-metric"><b>${trips}</b><small>${trips===1?'corrida':'corridas'}</small></span><span class="quick-metric"><b>${formatCurrencyFull(avg)}</b><small>média / corrida</small></span></div>
+    <div class="quick-actions"><button type="button" class="quick-action-main" data-new-ride>${icon('plus')}<span>Registrar corridas</span></button><span class="quick-metric"><b>${trips}</b><small>${trips===1?'corrida':'corridas'}</small></span><span class="quick-metric"><b>${formatCurrencyFull(avg)}</b><small>média / corrida</small></span></div>
+    <div class="dashboard-extra-actions"><button type="button" data-dashboard-expense>${icon('plus')} Despesa</button><button type="button" data-dashboard-goals>${icon('target')} Metas</button></div>
   </section>`;
 }
 
@@ -536,7 +537,7 @@ function metricsGrid(d) {
   return `
     <section class="metric-grid-ref">
       ${items.map(([label, value]) => `<article class="metric-card-ref"><span>${label}</span><strong>${value}</strong></article>`).join('')}
-      ${Number(d.costs || 0) === 0 ? `<p class="metric-cost-note">Indicadores de custo por viagem, hora e quilômetro aparecem quando houver despesas registradas neste período.</p>` : ''}
+      ${Number(d.costs || 0) === 0 ? `<p class="metric-cost-note">Indicadores de custo por corrida, hora e quilômetro aparecem quando houver despesas registradas neste período.</p>` : ''}
     </section>
   `;
 }
@@ -546,27 +547,27 @@ function weeklyMetricsGrid(d) {
   return `
     <section class="weekly-metric-grid">
       ${items.map(([label, value]) => `<article class="weekly-metric-card"><span>${label}</span><strong>${value}</strong></article>`).join('')}
-      ${Number(d.costs || 0) === 0 ? `<p class="metric-cost-note">Indicadores de custo por viagem, hora e quilômetro aparecem quando houver despesas registradas neste período.</p>` : ''}
+      ${Number(d.costs || 0) === 0 ? `<p class="metric-cost-note">Indicadores de custo por corrida, hora e quilômetro aparecem quando houver despesas registradas neste período.</p>` : ''}
     </section>
   `;
 }
 
 function metricItems(d) {
   return [
-    ['Total de Viagens', d.trips],
+    ['Total de corridas', d.trips],
     ['Horas trabalhadas', formatWorkedDuration(d.minutes)],
     ['Km rodados', Number(d.km || 0).toFixed(2)],
-    ['Faturamento por viagem', formatCurrency(safeDivide(d.revenue, d.trips))],
+    ['Faturamento por corrida', formatCurrency(safeDivide(d.revenue, d.trips))],
     ['Faturamento por hora', formatCurrency(safeDivide(d.revenue, d.hours))],
     ['Faturamento por km', formatCurrency(safeDivide(d.revenue, d.km))],
     ...(d.costs > 0 ? [
-      ['Custo por viagem', formatCurrency(safeDivide(d.costs, d.trips))],
+      ['Custo por corrida', formatCurrency(safeDivide(d.costs, d.trips))],
       ['Custo por hora', formatCurrency(safeDivide(d.costs, d.hours))],
-      ['Custo por KM', formatCurrency(safeDivide(d.costs, d.km))]
+      ['Custo por km', formatCurrency(safeDivide(d.costs, d.km))]
     ] : []),
-    ['Lucro por viagem', formatCurrency(safeDivide(d.balance, d.trips))],
+    ['Lucro por corrida', formatCurrency(safeDivide(d.balance, d.trips))],
     ['Lucro por hora', formatCurrency(safeDivide(d.balance, d.hours))],
-    ['Lucro por KM', formatCurrency(safeDivide(d.balance, d.km))]
+    ['Lucro por km', formatCurrency(safeDivide(d.balance, d.km))]
   ];
 }
 

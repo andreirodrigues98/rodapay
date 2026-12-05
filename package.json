@@ -1,7 +1,7 @@
 {
   "name": "rodapay-premium",
   "private": true,
-  "version": "9.3.0",
+  "version": "9.4.7",
   "type": "module",
   "description": "Ferramentas locais de desenvolvimento e testes do RodaPay. Não contém credenciais administrativas.",
   "scripts": {

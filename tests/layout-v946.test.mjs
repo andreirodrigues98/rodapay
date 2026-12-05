@@ -19,7 +19,7 @@ test('seletores nativos são aprimorados em qualquer tela sem mudar seu tipo ou 
   assert.match(picker, /closest\('\.rp-picker-ui,\.history-date-input'\)/);
   assert.match(picker, /input\.addEventListener\('change', refresh\)/);
   assert.ok(!/setAttribute\(['"]type['"]/.test(picker));
-  assert.match(read('index.html'), /picker-ui\.js\?v=9\.4\.6/);
+  assert.match(read('index.html'), /picker-ui\.js\?v=9\.4\.7/);
   assert.ok(existsSync(new URL('../dist-public/picker-ui.js',import.meta.url)));
 });
 
