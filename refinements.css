@@ -488,3 +488,140 @@ html body #toast.toast.show {transform:translateX(-50%) translateY(0)!important;
 .dashboard-extra-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;cursor:pointer;}
 .dashboard-extra-actions .svg-icon{width:18px;height:18px;color:#E85002;}
 @media(max-width:420px){.ride-mode-option{grid-template-columns:36px minmax(0,1fr) 16px;gap:9px;padding:11px;}.ride-mode-icon{width:36px;height:36px;}}
+
+
+/* V9.4.8 — Correções de responsividade para iPhone/Safari
+   Corrige estouro horizontal no modal de tipo de lançamento e melhora os atalhos do painel. */
+html body #formModal .modal-card:has(.ride-mode-chooser){
+  width:min(490px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))!important;
+  overflow-x:hidden!important;
+}
+html body #formModal .ride-mode-chooser{
+  display:grid!important;
+  gap:10px!important;
+  min-width:0!important;
+  width:100%!important;
+}
+html body #formModal .ride-mode-option,
+html body #formModal .ride-mode-other{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+html body #formModal .ride-mode-option{
+  display:grid!important;
+  grid-template-columns:40px minmax(0,1fr) 16px!important;
+  align-items:center!important;
+  gap:10px!important;
+  padding:13px 12px!important;
+  text-align:left!important;
+  border:1px solid var(--border)!important;
+  border-radius:14px!important;
+  background:var(--surface-2)!important;
+  color:var(--text)!important;
+  white-space:normal!important;
+  overflow:hidden!important;
+}
+html body #formModal .ride-mode-option > span:nth-child(2){
+  min-width:0!important;
+  display:block!important;
+}
+html body #formModal .ride-mode-option strong,
+html body #formModal .ride-mode-option small,
+html body #formModal .ride-mode-other{
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:break-word!important;
+}
+html body #formModal .ride-mode-option strong{
+  margin:0 0 4px!important;
+  font-size:15px!important;
+  line-height:1.25!important;
+  color:var(--text-strong)!important;
+}
+html body #formModal .ride-mode-option small{
+  font-size:12px!important;
+  line-height:1.4!important;
+  color:var(--muted)!important;
+}
+html body #formModal .ride-mode-icon{
+  width:40px!important;
+  height:40px!important;
+  flex:none!important;
+}
+html body #formModal .ride-mode-icon .svg-icon,
+html body #formModal .ride-mode-option > .svg-icon,
+html body #formModal .ride-mode-other .svg-icon{
+  flex:none!important;
+}
+html body #formModal .ride-mode-other{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  padding:8px 4px 0!important;
+  border:0!important;
+  background:transparent!important;
+  color:var(--muted)!important;
+  text-align:left!important;
+}
+html body #dashboardContent .dashboard-extra-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+  margin-top:10px!important;
+}
+html body #dashboardContent .dashboard-extra-actions button{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  min-width:0!important;
+  min-height:46px!important;
+  padding:10px 12px!important;
+  border:1px solid var(--border)!important;
+  border-radius:12px!important;
+  background:var(--surface-2)!important;
+  color:var(--text)!important;
+  font:inherit!important;
+  font-weight:800!important;
+  line-height:1.25!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  box-sizing:border-box!important;
+}
+html body #dashboardContent .dashboard-extra-actions .svg-icon{
+  width:18px!important;
+  height:18px!important;
+  color:#E85002!important;
+  flex:none!important;
+}
+@media (max-width:420px){
+  html body #formModal .ride-mode-option{
+    grid-template-columns:36px minmax(0,1fr) 14px!important;
+    gap:8px!important;
+    padding:12px 10px!important;
+  }
+  html body #formModal .ride-mode-icon{
+    width:36px!important;
+    height:36px!important;
+  }
+  html body #dashboardContent .dashboard-extra-actions{
+    grid-template-columns:1fr 1fr!important;
+  }
+  html body #dashboardContent .dashboard-extra-actions button{
+    justify-content:flex-start!important;
+    padding-inline:12px!important;
+  }
+}
+@supports not selector(:has(*)){
+  html body #formModal .modal-card{
+    width:min(490px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;
+  }
+}
